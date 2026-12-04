@@ -1,0 +1,52 @@
+import type { ButtonHTMLAttributes } from "react";
+
+type Variant = "primary" | "secondary" | "ghost" | "danger";
+type Size = "sm" | "md";
+
+const base =
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-lg font-medium whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-50";
+
+const variants: Record<Variant, string> = {
+  primary: "bg-brand text-white hover:bg-brand-strong",
+  secondary: "border border-line bg-surface text-ink hover:bg-canvas",
+  ghost: "text-muted hover:bg-line/50 hover:text-ink",
+  danger: "border border-danger/30 bg-surface text-danger hover:bg-danger-soft",
+};
+
+const sizes: Record<Size, string> = {
+  sm: "h-8 px-3 text-sm",
+  md: "h-10 px-4 text-sm",
+};
+
+export function buttonClass(variant: Variant = "primary", size: Size = "md") {
+  return `${base} ${variants[variant]} ${sizes[size]}`;
+}
+
+type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: Variant;
+  size?: Size;
+  pending?: boolean;
+};
+
+export function Button({
+  variant = "primary",
+  size = "md",
+  pending = false,
+  disabled,
+  className = "",
+  type = "button",
+  children,
+  ...props
+}: ButtonProps) {
+  return (
+    <button
+      type={type}
+      disabled={disabled || pending}
+      aria-busy={pending || undefined}
+      className={`${buttonClass(variant, size)} ${className}`}
+      {...props}
+    >
+      {children}
+    </button>
+  );
+}

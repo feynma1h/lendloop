@@ -1,0 +1,123 @@
+"use client";
+
+import { UserButton } from "@clerk/nextjs";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
+import { Logo } from "@/components/logo";
+import { Badge } from "@/components/ui/badge";
+import { EmptyState, ListSkeleton } from "@/components/ui/page";
+import { CurrentUserGate, useCurrentUser } from "@/hooks/use-current-user";
+
+const NAV = [
+  { href: "/tools", label: "Browse" },
+  { href: "/listings", label: "My listings" },
+  { href: "/requests", label: "My requests" },
+  { href: "/incoming", label: "Incoming" },
+] as const;
+
+function Nav() {
+  const pathname = usePathname();
+  const user = useCurrentUser();
+  // Hiding the link is cosmetic; admin functions check the role in Convex.
+  const items =
+    user.role === "admin" ? [...NAV, { href: "/admin", label: "Admin" }] : NAV;
+
+  return (
+    <nav aria-label="Main" className="-mb-px flex gap-1 overflow-x-auto">
+      {items.map((item) => {
+        const active = pathname.startsWith(item.href);
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            aria-current={active ? "page" : undefined}
+            className={`border-b-2 px-3 py-3 text-sm whitespace-nowrap transition-colors ${
+              active
+                ? "border-brand font-medium text-ink"
+                : "border-transparent text-muted hover:text-ink"
+            }`}
+          >
+            {item.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+function UserSummary() {
+  const user = useCurrentUser();
+  return (
+    <div className="hidden items-center gap-2 text-sm text-muted sm:flex">
+      {user.role === "admin" && <Badge tone="warn">Admin</Badge>}
+      {user.isTrustedLender && <Badge tone="brand">✓ Trusted Lender</Badge>}
+      <span>{user.name}</span>
+    </div>
+  );
+}
+
+/**
+ * Notifications are emailed to the address in the Clerk session token. If
+ * the token carries none, say so rather than silently sending nothing.
+ */
+function MissingEmailNotice() {
+  const user = useCurrentUser();
+  if (user.hasEmail) return null;
+  return (
+    <p
+      role="status"
+      className="mb-6 rounded-lg border border-warn/30 bg-warn-soft px-4 py-3 text-sm text-warn"
+    >
+      We don&apos;t have a verified email address for you, so you won&apos;t receive
+      request notifications or reminders. Everything else works as normal.
+    </p>
+  );
+}
+
+function Frame({
+  nav,
+  summary,
+  children,
+}: {
+  nav: ReactNode;
+  summary: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <>
+      <header className="border-b border-line bg-surface">
+        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4">
+          <Logo href="/tools" />
+          <div className="flex items-center gap-3">
+            {summary}
+            <UserButton />
+          </div>
+        </div>
+        <div className="mx-auto max-w-5xl px-1">{nav}</div>
+      </header>
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">{children}</main>
+    </>
+  );
+}
+
+export function AppShell({ children }: { children: ReactNode }) {
+  return (
+    <CurrentUserGate
+      fallback={(problem) => (
+        <Frame nav={<div className="h-[46px]" />} summary={null}>
+          {problem ? (
+            <EmptyState title="We couldn't finish signing you in">{problem}</EmptyState>
+          ) : (
+            <ListSkeleton />
+          )}
+        </Frame>
+      )}
+    >
+      <Frame nav={<Nav />} summary={<UserSummary />}>
+        <MissingEmailNotice />
+        {children}
+      </Frame>
+    </CurrentUserGate>
+  );
+}
