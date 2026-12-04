@@ -77,7 +77,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             key={toast.id}
             id={toastId(toast.id)}
             data-toast
-            className={`toast pointer-events-auto flex max-w-md items-start gap-3 rounded-lg py-2 pr-2 pl-4 text-sm shadow-float ${
+            className={`toast pointer-events-auto flex max-w-md items-start gap-3 rounded-xl py-2 pr-2 pl-4 text-sm shadow-float ${
               toast.kind === "error" ? "bg-danger text-on-danger" : "bg-ink text-canvas"
             }`}
           >

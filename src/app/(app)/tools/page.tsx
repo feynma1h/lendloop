@@ -10,6 +10,7 @@ import {
 } from "@convex/lib/constants";
 import { RequestDialog } from "@/components/request-dialog";
 import { ToolCard, type Tool } from "@/components/tool-card";
+import { chipClass } from "@/components/ui/button";
 import { EmptyState, ListSkeleton, PageHeader } from "@/components/ui/page";
 import { useToday } from "@/hooks/use-clock";
 
@@ -41,11 +42,7 @@ function CategoryFilter({
             type="button"
             aria-pressed={active}
             onClick={() => onChange(option.value)}
-            className={`h-8 rounded-lg border px-3 text-sm transition-colors ${
-              active
-                ? "border-ink bg-ink text-canvas"
-                : "border-line bg-surface text-muted hover:text-ink"
-            }`}
+            className={chipClass(active)}
           >
             {option.label}
           </button>

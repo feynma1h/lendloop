@@ -3,7 +3,7 @@
 import { UserButton } from "@clerk/nextjs";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { ViewTransition, type ReactNode } from "react";
 import { Logo } from "@/components/logo";
 import { Meta, TrustedBadge } from "@/components/ui/badge";
 import { EmptyState, ListSkeleton } from "@/components/ui/page";
@@ -24,7 +24,7 @@ function Nav() {
     user.role === "admin" ? [...NAV, { href: "/admin", label: "Admin" }] : NAV;
 
   return (
-    <nav aria-label="Main" className="-mb-px flex gap-1 overflow-x-auto">
+    <nav aria-label="Main" className="flex gap-1 overflow-x-auto">
       {items.map((item) => {
         const active = pathname.startsWith(item.href);
         return (
@@ -32,13 +32,21 @@ function Nav() {
             key={item.href}
             href={item.href}
             aria-current={active ? "page" : undefined}
-            className={`flex h-11 items-center border-b-2 px-3 text-sm whitespace-nowrap transition-colors ${
-              active
-                ? "border-brand font-medium text-ink"
-                : "border-transparent text-muted hover:text-ink"
+            className={`relative flex h-11 items-center px-3 text-sm whitespace-nowrap transition-colors ${
+              active ? "font-medium text-ink" : "text-muted hover:text-ink"
             }`}
           >
             {item.label}
+            {active && (
+              // One named boundary shared by every tab, so on navigation the
+              // marker slides from the old tab to the new one.
+              <ViewTransition name="nav-marker" share="nav-marker">
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-brand"
+                />
+              </ViewTransition>
+            )}
           </Link>
         );
       })}
@@ -67,7 +75,7 @@ function MissingEmailNotice() {
   return (
     <p
       role="status"
-      className="mb-6 rounded-lg border border-warn/30 bg-warn-soft px-4 py-3 text-sm text-warn"
+      className="mb-6 rounded-xl border border-warn/30 bg-warn-soft px-4 py-3 text-sm text-warn"
     >
       We don&apos;t have a verified email address for you, so you won&apos;t receive
       request notifications or reminders. Everything else works as normal.
@@ -92,7 +100,7 @@ function Frame({
       >
         Skip to content
       </a>
-      <header className="border-b border-line bg-surface">
+      <header className="sticky top-0 z-40 border-b border-line bg-surface/85 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4">
           <Logo href="/tools" />
           <div className="flex items-center gap-3">
@@ -102,8 +110,8 @@ function Frame({
         </div>
         <div className="mx-auto max-w-5xl px-1">{nav}</div>
       </header>
-      <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
-        {children}
+      <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-4 py-10">
+        <ViewTransition default="page-fade">{children}</ViewTransition>
       </main>
     </>
   );

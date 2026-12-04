@@ -7,7 +7,7 @@ import type { Id } from "@convex/_generated/dataModel";
 import { CATEGORY_LABELS } from "@convex/lib/constants";
 import { LoanStatusBadge, AutomationActivity } from "@/components/loan-card";
 import { Badge, Meta, TrustedBadge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, chipClass } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { Card, EmptyState, ListSkeleton, PageHeader } from "@/components/ui/page";
 import { useAsyncAction } from "@/hooks/use-async-action";
@@ -162,7 +162,9 @@ function AutomationHealth() {
   return (
     <div className="space-y-8">
       <section>
-        <h2 className="mb-3 text-sm font-medium">Notifications that need attention</h2>
+        <h2 className="mb-3 font-display text-lg font-semibold">
+          Notifications that need attention
+        </h2>
         {eventProblems.length === 0 ? (
           <p className="text-sm text-muted">None.</p>
         ) : (
@@ -203,7 +205,7 @@ function AutomationHealth() {
         )}
       </section>
       <section>
-        <h2 className="mb-3 text-sm font-medium">Failed n8n executions</h2>
+        <h2 className="mb-3 font-display text-lg font-semibold">Failed n8n executions</h2>
         {workflowErrors.length === 0 ? (
           <p className="text-sm text-muted">None.</p>
         ) : (
@@ -254,11 +256,7 @@ export default function AdminPage() {
             type="button"
             aria-pressed={tab === name}
             onClick={() => setTab(name)}
-            className={`h-8 rounded-lg border px-3 text-sm transition-colors ${
-              tab === name
-                ? "border-ink bg-ink text-canvas"
-                : "border-line bg-surface text-muted hover:text-ink"
-            }`}
+            className={chipClass(tab === name)}
           >
             {name}
           </button>

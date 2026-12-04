@@ -6,23 +6,31 @@ import { Person } from "@/components/loan-card";
 import { Badge, Meta } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/page";
+import { CategoryMark } from "@/components/tool-glyph";
 
 export type Tool = FunctionReturnType<typeof api.tools.list>[number];
 
 export function ToolCard({ tool, onRequest }: { tool: Tool; onRequest: () => void }) {
   return (
     <Card className="flex flex-col">
-      <div className="flex items-start justify-between gap-3">
-        <h3 className="font-medium">{tool.name}</h3>
-        <AvailabilityBadge availability={tool.availability} />
+      <div className="flex items-start gap-3">
+        <CategoryMark category={tool.category} />
+        <div className="min-w-0">
+          <h3 className="leading-5 font-medium break-words">{tool.name}</h3>
+          <p className="mt-0.5">
+            <Meta>
+              {CATEGORY_LABELS[tool.category]}, {CONDITION_LABELS[tool.condition]}
+            </Meta>
+          </p>
+        </div>
       </div>
-      <p className="mt-1">
-        <Meta>
-          {CATEGORY_LABELS[tool.category]} · {CONDITION_LABELS[tool.condition]}
-        </Meta>
+      <p className="mt-4">
+        <AvailabilityBadge availability={tool.availability} />
       </p>
-      {tool.description && <p className="mt-3 text-sm text-ink/80">{tool.description}</p>}
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-4 text-sm text-muted">
+      {tool.description && (
+        <p className="mt-2 line-clamp-4 text-sm text-ink/80">{tool.description}</p>
+      )}
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-5 text-sm text-muted">
         {tool.isMine ? (
           <span>Your listing</span>
         ) : (

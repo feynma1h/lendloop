@@ -9,31 +9,42 @@
 :root {
   color-scheme: light dark;
 
-  --canvas: light-dark(#faf9f6, #161512);
-  --surface: light-dark(#ffffff, #1f1e1a);
-  --line: light-dark(#e7e4dc, #37352e);
-  --ink: light-dark(#1c1b18, #f2f0ea);
-  --muted: light-dark(#6b675e, #a8a397);
-  --brand: light-dark(#1f6f54, #5fc49c);
-  --brand-strong: light-dark(#17553f, #86d8b6);
-  --brand-soft: light-dark(#e6f2ec, #1b3a2e);
-  --on-brand: light-dark(#ffffff, #0e2a20);
-  --warn: light-dark(#a15c07, #e2a54a);
-  --warn-soft: light-dark(#fdf3e1, #3a2c12);
+  /* Paper and ink carry a little of the brand's green, so neutrals and
+     accents read as one family rather than grey plus a colour. */
+  --canvas: light-dark(#f3f5f0, #0f1412);
+  --surface: light-dark(#ffffff, #171d1a);
+  --board: light-dark(#e7ebe2, #1b231f);
+  --peg: light-dark(#c3cbbd, #313c36);
+  --line: light-dark(#dde2d7, #2a332e);
+  --ink: light-dark(#13201a, #e8eee8);
+  --muted: light-dark(#5a685f, #9aa89f);
+  --brand: light-dark(#1b5e47, #63c9a0);
+  --brand-strong: light-dark(#134434, #8adcbb);
+  --brand-soft: light-dark(#dfeee6, #17352b);
+  --on-brand: light-dark(#ffffff, #0b241b);
+  --warn: light-dark(#96560a, #e2a54a);
+  --warn-soft: light-dark(#fbf1dc, #372a12);
   --danger: light-dark(#b42318, #f0857a);
   --danger-soft: light-dark(#fdecea, #3d1a16);
   --on-danger: light-dark(#ffffff, #2a0b08);
-  --backdrop: light-dark(rgb(28 27 24 / 0.45), rgb(0 0 0 / 0.6));
-  --float-shadow: light-dark(rgb(28 27 24 / 0.08), rgb(0 0 0 / 0.45));
+  --backdrop: light-dark(rgb(19 32 26 / 0.45), rgb(0 0 0 / 0.6));
+  --shadow-tint: light-dark(rgb(19 32 26 / 0.07), rgb(0 0 0 / 0.4));
+  --shadow-tint-strong: light-dark(rgb(19 32 26 / 0.14), rgb(0 0 0 / 0.55));
+  /* The lit top edge on raised controls; invisible in dark mode. */
+  --highlight: light-dark(rgb(255 255 255 / 0.18), rgb(255 255 255 / 0.3));
 
   accent-color: var(--brand);
 }
 
 @theme inline {
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
+  --font-display:
+    var(--font-bricolage), var(--font-instrument), ui-sans-serif, sans-serif;
 
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
+  --color-board: var(--board);
+  --color-peg: var(--peg);
   --color-line: var(--line);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
@@ -49,12 +60,45 @@
 
   --default-transition-duration: 150ms;
   --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-  --shadow-float: 0 8px 24px var(--float-shadow);
+
+  /* Three heights: resting on the page, raised controls, floating above it. */
+  --shadow-card: 0 1px 2px var(--shadow-tint);
+  --shadow-raised: inset 0 1px 0 var(--highlight), 0 1px 2px var(--shadow-tint-strong);
+  --shadow-float:
+    0 1px 2px var(--shadow-tint), 0 12px 32px -8px var(--shadow-tint-strong);
+
+  --animate-rise: rise 600ms cubic-bezier(0.22, 1, 0.36, 1) 150ms both;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      translate: 0 0.75rem;
+    }
+  }
+  @keyframes shimmer {
+    to {
+      background-position: -200% 0;
+    }
+  }
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+  scroll-padding-top: 7.5rem;
 }
 
 body {
   background: var(--canvas);
   color: var(--ink);
+}
+
+a,
+button,
+select,
+input,
+textarea {
+  touch-action: manipulation;
 }
 
 :focus-visible {
@@ -75,6 +119,77 @@ h3 {
 
 p {
   text-wrap: pretty;
+}
+
+/* The perforated hardboard a workshop hangs its tools on. */
+.pegboard {
+  background-color: var(--board);
+  background-image: radial-gradient(circle, var(--peg) 1.5px, transparent 2px);
+  background-size: 1.25rem 1.25rem;
+  background-position: 0.625rem 0.625rem;
+}
+
+/* Text set on the board gets a plain patch, so no peg hole crosses a letter. */
+.pegboard-label {
+  background-color: var(--board);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  border-radius: 0.375rem;
+  padding: 0.125rem 0.5rem;
+}
+
+/* Loading placeholders: a slow sheen instead of a blink. */
+.skeleton {
+  background-color: var(--surface);
+
+  @media (prefers-reduced-motion: no-preference) {
+    background-image: linear-gradient(
+      100deg,
+      transparent 30%,
+      var(--canvas) 50%,
+      transparent 70%
+    );
+    background-size: 200% 100%;
+    background-position: 100% 0;
+    animation: var(--animate-shimmer);
+  }
+}
+
+/*
+ * Navigating between signed-in pages: the page content cross-fades and the
+ * marker under the active tab slides to its new place. Both are React
+ * <ViewTransition> boundaries in app-shell.tsx; browsers without view
+ * transitions just swap the content.
+ */
+::view-transition-group(.page-fade),
+::view-transition-old(.page-fade),
+::view-transition-new(.page-fade) {
+  animation-duration: 180ms;
+  animation-timing-function: ease-out;
+}
+
+::view-transition-group(.nav-marker) {
+  animation-duration: 280ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+::view-transition-old(.nav-marker),
+::view-transition-new(.nav-marker) {
+  /* The marker is one solid bar: stretch it, don't cross-fade two copies. */
+  height: 100%;
+  animation: none;
+}
+
+::view-transition-old(.nav-marker) {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
 }
 
 /*

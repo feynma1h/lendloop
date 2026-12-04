@@ -10,10 +10,10 @@ export function PageHeader({
   action?: ReactNode;
 }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="text-2xl font-medium">{title}</h1>
-        {description && <p className="mt-1 text-sm text-muted">{description}</p>}
+        <h1 className="font-display text-3xl font-semibold tracking-tight">{title}</h1>
+        {description && <p className="mt-1.5 text-muted">{description}</p>}
       </div>
       {action}
     </div>
@@ -22,9 +22,20 @@ export function PageHeader({
 
 export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="rounded-2xl border border-dashed border-line bg-surface/60 px-6 py-12 text-center">
-      <p className="font-medium">{title}</p>
-      {children && <div className="mt-1 text-sm text-muted">{children}</div>}
+    <div className="pegboard rounded-2xl px-6 py-14 text-center">
+      {/* An empty hook: the outline a tool leaves on the board. */}
+      <span
+        aria-hidden="true"
+        className="mx-auto mb-4 block size-10 rounded-full border-2 border-dashed border-muted/40"
+      />
+      <p className="font-display text-lg font-semibold">
+        <span className="pegboard-label">{title}</span>
+      </p>
+      {children && (
+        <div className="pegboard-label mx-auto mt-1 w-fit max-w-sm text-sm text-muted">
+          {children}
+        </div>
+      )}
     </div>
   );
 }
@@ -37,7 +48,7 @@ export function ListSkeleton({ rows = 3 }: { rows?: number }) {
         <div
           key={index}
           aria-hidden="true"
-          className="h-20 rounded-2xl border border-line bg-surface motion-safe:animate-pulse"
+          className="skeleton h-[5.5rem] rounded-2xl border border-line"
         />
       ))}
     </div>
@@ -52,7 +63,9 @@ export function Card({
   className?: string;
 }) {
   return (
-    <div className={`rounded-2xl border border-line bg-surface p-5 ${className}`}>
+    <div
+      className={`rounded-2xl border border-line bg-surface p-5 shadow-card ${className}`}
+    >
       {children}
     </div>
   );

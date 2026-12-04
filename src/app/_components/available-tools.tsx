@@ -4,6 +4,7 @@ import { usePreloadedQuery, type Preloaded } from "convex/react";
 import type { api } from "@convex/_generated/api";
 import { CATEGORY_LABELS } from "@convex/lib/constants";
 import { Meta } from "@/components/ui/badge";
+import { CategoryMark } from "@/components/tool-glyph";
 
 /**
  * Read-only board for the landing page. The query it subscribes to
@@ -19,8 +20,10 @@ export function AvailableTools({
 
   if (tools.length === 0) {
     return (
-      <p className="rounded-2xl border border-dashed border-line px-6 py-10 text-center text-sm text-muted">
-        Nothing is available right now. Sign in and be the first to list a tool.
+      <p className="pegboard rounded-2xl px-6 py-12 text-center text-sm text-muted">
+        <span className="pegboard-label">
+          Nothing is available right now. Sign in and be the first to list a tool.
+        </span>
       </p>
     );
   }
@@ -29,10 +32,13 @@ export function AvailableTools({
       {tools.map((tool) => (
         <li
           key={tool._id}
-          className="flex h-12 items-center justify-between gap-4 rounded-xl border border-line bg-surface px-4"
+          className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-3 shadow-card"
         >
-          <span className="truncate font-medium">{tool.name}</span>
-          <Meta>{CATEGORY_LABELS[tool.category]}</Meta>
+          <CategoryMark category={tool.category} />
+          <span className="min-w-0 flex-1 truncate font-medium">{tool.name}</span>
+          <span className="pr-1">
+            <Meta>{CATEGORY_LABELS[tool.category]}</Meta>
+          </span>
         </li>
       ))}
     </ul>
@@ -47,7 +53,7 @@ export function AvailableToolsSkeleton() {
         {Array.from({ length: 6 }, (_, index) => (
           <div
             key={index}
-            className="h-12 rounded-xl border border-line bg-surface motion-safe:animate-pulse"
+            className="skeleton h-[3.875rem] rounded-2xl border border-line"
           />
         ))}
       </div>

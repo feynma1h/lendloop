@@ -99,8 +99,11 @@ export function Dialog({
     >
       {content && (
         <div className="p-6">
-          <div className="mb-4 flex items-start justify-between gap-4">
-            <h1 id={titleId} className="text-lg font-medium">
+          <div className="mb-5 flex items-start justify-between gap-4">
+            <h1
+              id={titleId}
+              className="font-display text-xl font-semibold tracking-tight"
+            >
               {content.title}
             </h1>
             <button

@@ -12,7 +12,7 @@ import {
 } from "react";
 
 const control =
-  "field-control w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted/70 transition-colors focus:border-brand";
+  "field-control w-full rounded-[10px] border border-line bg-surface px-3 py-2 text-sm text-ink shadow-card placeholder:text-muted/70 transition-colors hover:border-muted/40 focus:border-brand";
 
 type FieldContextValue = {
   id: string;
