@@ -31,7 +31,7 @@ overdue reminders.
 
 | Requirement                                                                                          | Where                                                                                                                                                       |
 | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Public page: name, tagline, read-only list of available tools (name + category only), sign-in button | [`src/app/page.tsx`](src/app/page.tsx), query [`tools.listPublic`](convex/tools.ts)                                                                         |
+| Public page: name, tagline, a sample loan preview, read-only tools (name + category), sign-in button | [`src/app/page.tsx`](src/app/page.tsx), query [`tools.listPublic`](convex/tools.ts)                                                                         |
 | List a tool (name, category, condition, description); edit and delete your own                       | [`/listings`](<src/app/(app)/listings/page.tsx>), [`convex/tools.ts`](convex/tools.ts)                                                                      |
 | Request to borrow for a date range                                                                   | [`/tools`](<src/app/(app)/tools/page.tsx>), [`loans.request`](convex/loans.ts)                                                                              |
 | Approve / decline requests on your own tools, mark a loan returned                                   | [`/incoming`](<src/app/(app)/incoming/page.tsx>), [`convex/loans.ts`](convex/loans.ts)                                                                      |
@@ -104,6 +104,7 @@ convex/                 Backend: the security boundary
 src/
   proxy.ts              Clerk route protection (Next.js 16 "proxy", formerly middleware)
   app/page.tsx          Public landing page
+  app/_components/      Landing-page parts: sign-in button, loan preview, live tool list
   app/(app)/            Signed-in pages: tools, listings, requests, incoming, admin
   components/ hooks/ lib/
 n8n/
@@ -401,8 +402,11 @@ sent today are also left out of `GET /n8n/overdue-loans`. A claim that is never 
 **Data minimization**
 
 - **Public page:** `tools.listPublic` returns `_id`, `name`, `category`. Nothing about
-  the owner, not even a first name. A test asserts the exact key set.
-- **Signed-in users** see other people's **first name** and Trusted Lender badge. Never
+  the owner, not even a first name. A test asserts the exact key set. The loan preview
+  beside the headline is a static illustration with made-up names and tools
+  ([`hero-preview.tsx`](src/app/_components/hero-preview.tsx)); it reads no data and is
+  hidden from assistive technology.
+- **Signed-in users** see other people's **first name** and Trusted Lender mark. Never
   an email address, a user id, or a Clerk id.
 - **Stored profile:** first name and email only. No surname, photo, or phone number,
   even when Clerk provides them. An email Clerk reports as unverified is not stored.
