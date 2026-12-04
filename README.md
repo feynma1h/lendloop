@@ -29,22 +29,22 @@ overdue reminders.
 
 ## What's implemented
 
-| Requirement                                                                                          | Where                                                                                                                                                       |
-| ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Public page: name, tagline, a sample loan preview, read-only tools (name + category), sign-in button | [`src/app/page.tsx`](src/app/page.tsx), query [`tools.listPublic`](convex/tools.ts)                                                                         |
-| List a tool (name, category, condition, description); edit and delete your own                       | [`/listings`](<src/app/(app)/listings/page.tsx>), [`convex/tools.ts`](convex/tools.ts)                                                                      |
-| Request to borrow for a date range                                                                   | [`/tools`](<src/app/(app)/tools/page.tsx>), [`loans.request`](convex/loans.ts)                                                                              |
-| Approve / decline requests on your own tools, mark a loan returned                                   | [`/incoming`](<src/app/(app)/incoming/page.tsx>), [`convex/loans.ts`](convex/loans.ts)                                                                      |
-| All tools with availability, filterable by category                                                  | [`/tools`](<src/app/(app)/tools/page.tsx>)                                                                                                                  |
-| "My listings", "My requests", "Incoming requests"                                                    | `/listings`, `/requests`, `/incoming`                                                                                                                       |
-| `admin`: remove any listing, view all loans, mark a "Trusted Lender"                                 | [`/admin`](<src/app/(app)/admin/page.tsx>), [`convex/admin.ts`](convex/admin.ts)                                                                            |
-| RBAC enforced in Convex, not only in the UI                                                          | [`convex/lib/auth.ts`](convex/lib/auth.ts), [`convex/lib/permissions.ts`](convex/lib/permissions.ts), tests in [`convex/rbac.test.ts`](convex/rbac.test.ts) |
-| n8n workflow 1: request notification (signed webhook from Convex)                                    | [`n8n/workflows`](n8n/workflows), [`convex/notifications.ts`](convex/notifications.ts)                                                                      |
-| n8n workflow 2: daily overdue reminders with write-back                                              | [`n8n/workflows`](n8n/workflows), [`convex/http.ts`](convex/http.ts), [`convex/automation.ts`](convex/automation.ts)                                        |
-| HMAC signing in both directions                                                                      | [`convex/lib/hmac.ts`](convex/lib/hmac.ts)                                                                                                                  |
-| Idempotent write-backs                                                                               | [`automation.recordActivity`](convex/automation.ts)                                                                                                         |
-| Retries + error workflow, no silent failures                                                         | Outbox retries in [`convex/notifications.ts`](convex/notifications.ts), n8n error workflow, Admin → Automation tab                                          |
-| Bonus: automation activity on each loan ("Overdue reminder sent 2 days ago")                         | [`src/components/loan-card.tsx`](src/components/loan-card.tsx)                                                                                              |
+| Requirement                                                                                      | Where                                                                                                                                                       |
+| ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Public page: name, tagline, a sample pegboard, read-only tools (name + category), sign-in button | [`src/app/page.tsx`](src/app/page.tsx), query [`tools.listPublic`](convex/tools.ts)                                                                         |
+| List a tool (name, category, condition, description); edit and delete your own                   | [`/listings`](<src/app/(app)/listings/page.tsx>), [`convex/tools.ts`](convex/tools.ts)                                                                      |
+| Request to borrow for a date range                                                               | [`/tools`](<src/app/(app)/tools/page.tsx>), [`loans.request`](convex/loans.ts)                                                                              |
+| Approve / decline requests on your own tools, mark a loan returned                               | [`/incoming`](<src/app/(app)/incoming/page.tsx>), [`convex/loans.ts`](convex/loans.ts)                                                                      |
+| All tools with availability, filterable by category                                              | [`/tools`](<src/app/(app)/tools/page.tsx>)                                                                                                                  |
+| "My listings", "My requests", "Incoming requests"                                                | `/listings`, `/requests`, `/incoming`                                                                                                                       |
+| `admin`: remove any listing, view all loans, mark a "Trusted Lender"                             | [`/admin`](<src/app/(app)/admin/page.tsx>), [`convex/admin.ts`](convex/admin.ts)                                                                            |
+| RBAC enforced in Convex, not only in the UI                                                      | [`convex/lib/auth.ts`](convex/lib/auth.ts), [`convex/lib/permissions.ts`](convex/lib/permissions.ts), tests in [`convex/rbac.test.ts`](convex/rbac.test.ts) |
+| n8n workflow 1: request notification (signed webhook from Convex)                                | [`n8n/workflows`](n8n/workflows), [`convex/notifications.ts`](convex/notifications.ts)                                                                      |
+| n8n workflow 2: daily overdue reminders with write-back                                          | [`n8n/workflows`](n8n/workflows), [`convex/http.ts`](convex/http.ts), [`convex/automation.ts`](convex/automation.ts)                                        |
+| HMAC signing in both directions                                                                  | [`convex/lib/hmac.ts`](convex/lib/hmac.ts)                                                                                                                  |
+| Idempotent write-backs                                                                           | [`automation.recordActivity`](convex/automation.ts)                                                                                                         |
+| Retries + error workflow, no silent failures                                                     | Outbox retries in [`convex/notifications.ts`](convex/notifications.ts), n8n error workflow, Admin → Automation tab                                          |
+| Bonus: automation activity on each loan ("Overdue reminder sent 2 days ago")                     | [`src/components/loan-card.tsx`](src/components/loan-card.tsx)                                                                                              |
 
 ## Architecture
 
@@ -104,10 +104,11 @@ convex/                 Backend: the security boundary
 src/
   proxy.ts              Clerk route protection (Next.js 16 "proxy", formerly middleware)
   app/page.tsx          Public landing page
-  app/_components/      Landing-page parts: sign-in button, loan preview, live tool list
+  app/_components/      Landing-page parts: sign-in button, pegboard illustration, live tool list
   app/(app)/            Signed-in pages: tools, listings, requests, incoming, admin
-  app/globals.css       Light/dark colour tokens, dialog and toast transitions
+  app/globals.css       Light/dark colour tokens, shadows, dialog, toast and page transitions
   components/ui/        Shared primitives: dialog, form fields, toasts, buttons
+  components/tool-glyph.tsx  Tool line drawings: pegboard hooks and category marks
   components/ hooks/ lib/
 n8n/
   workflows/            Exported workflow JSON (no secrets)
@@ -404,7 +405,7 @@ sent today are also left out of `GET /n8n/overdue-loans`. A claim that is never 
 **Data minimization**
 
 - **Public page:** `tools.listPublic` returns `_id`, `name`, `category`. Nothing about
-  the owner, not even a first name. A test asserts the exact key set. The loan preview
+  the owner, not even a first name. A test asserts the exact key set. The pegboard
   beside the headline is a static illustration with made-up names and tools
   ([`hero-preview.tsx`](src/app/_components/hero-preview.tsx)); it reads no data and is
   hidden from assistive technology.
@@ -538,6 +539,14 @@ The n8n workflows were tested end to end against a local Convex backend and Mail
 - **Dark mode follows the system setting; there is no in-app toggle.** Clerk's own UI
   (the sign-in modal and the user menu) is not themed to match, so it stays light on a
   dark page.
+- **Page transitions are a progressive enhancement too.** Moving between signed-in pages
+  cross-fades the content and slides the marker under the active tab, using React's
+  `<ViewTransition>` ([`app-shell.tsx`](src/components/app-shell.tsx)). Browsers without
+  view transitions swap the page instantly, and all of it is switched off under
+  `prefers-reduced-motion`.
+- **Fonts are self-hosted at build time.** Bricolage Grotesque (headings) and Instrument
+  Sans (everything else) come through `next/font`, so the browser makes no request to
+  Google.
 - **Dialog exit transitions are a progressive enhancement.** They rely on transitioning
   `display` and `overlay`; browsers without that close the dialog instantly. Opening,
   focus handling and click-outside-to-close work everywhere.
