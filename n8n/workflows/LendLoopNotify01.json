@@ -1,0 +1,716 @@
+{
+  "updatedAt": "2026-12-04T09:36:50.632Z",
+  "createdAt": "2026-12-04T09:36:50.632Z",
+  "id": "LendLoopNotify01",
+  "name": "LendLoop – Request notification",
+  "description": null,
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 1. Authenticate before doing anything\nConvex signs `<timestamp>.<raw body>` with HMAC-SHA256. The Crypto node recomputes it over the **raw bytes** using the secret in its credential; the Code node checks the timestamp (±5 min) and compares in constant time.\nA bad request gets **401 and nothing else happens** (no Convex call, no email, no error-workflow noise). A good one gets **200 straight away**, so Convex's 10 s timeout never depends on SMTP.",
+        "height": 230,
+        "width": 1080
+      },
+      "id": "35b9959a-4185-5d1b-ade3-3441bd34eca1",
+      "name": "Note: verify",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Claim → send → confirm\n`claimed` is written to Convex first and the email is only sent if Convex answers `proceed: true`, so a retried or replayed webhook cannot notify twice.\nAfterwards the outcome is written back as `sent` or `failed`. A failure also fails this execution so the error workflow reports it.",
+        "height": 230,
+        "width": 1340
+      },
+      "id": "c612e9fb-87cf-5e62-b435-b92322e20bf3",
+      "name": "Note: deliver",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1060,
+        -300
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lendloop/loan-events",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "id": "5529a1d7-529b-52cf-b415-29f4236ccdb6",
+      "name": "Loan event webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "6bbf5149-eeec-5ef9-98a1-79ce6fa2d2eb"
+    },
+    {
+      "parameters": {
+        "operation": "text",
+        "binaryPropertyName": "data",
+        "destinationKey": "rawBody",
+        "options": {}
+      },
+      "id": "8a54a140-f38a-504e-a163-a855808b21e3",
+      "name": "Read raw body",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $('Loan event webhook').item.json.headers['x-lendloop-timestamp'] + '.' + $json.rawBody }}",
+        "dataPropertyName": "expectedSignature",
+        "encoding": "hex"
+      },
+      "id": "cffe918a-8cef-5aa3-b92a-caae6fab06d1",
+      "name": "Compute expected signature",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ],
+      "credentials": {
+        "crypto": {
+          "id": "LendLoopHmacIn01",
+          "name": "LendLoop webhook signing secret (Convex -> n8n)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Decides whether the webhook is authentic. Holds no secret: the Crypto node\n// before it computed the expected HMAC from the credential, over the RAW body.\nconst TOLERANCE_SECONDS = 5 * 60;\n\nconst item = $input.first();\nconst headers = $('Loan event webhook').first().json.headers ?? {};\nconst timestamp = String(headers['x-lendloop-timestamp'] ?? '');\nconst provided = String(headers['x-lendloop-signature'] ?? '').replace(/^sha256=/, '');\nconst expected = String(item.json.expectedSignature ?? '');\n\n// The caller only ever sees the status code; `reason` is for the execution log.\nconst reject = (status, reason) => [{ json: { valid: false, status, reason } }];\n\nif (!/^\\d{1,12}$/.test(timestamp) || provided === '') return reject(401, 'missing');\nif (Math.abs(Date.now() / 1000 - Number(timestamp)) > TOLERANCE_SECONDS) return reject(401, 'stale');\nif (!/^[0-9a-f]{64}$/.test(provided) || expected.length !== 64) return reject(401, 'mismatch');\n\n// Constant-time comparison: always walk all 64 characters, never exit early.\nlet difference = 0;\nfor (let i = 0; i < 64; i++) difference |= provided.charCodeAt(i) ^ expected.charCodeAt(i);\nif (difference !== 0) return reject(401, 'mismatch');\n\n// Authentic. Parse the very bytes that were verified, and keep only the\n// fields this workflow uses, checked for shape before they reach an email.\nlet event;\ntry {\n  event = JSON.parse(item.json.rawBody);\n} catch {\n  return reject(400, 'malformed');\n}\nconst text = (value, max) => (typeof value === 'string' ? value.replace(/[\\r\\n]+/g, ' ').trim().slice(0, max) : '');\nconst clean = {\n  eventId: text(event?.eventId, 64),\n  type: text(event?.type, 40),\n  recipient: { firstName: text(event?.recipient?.firstName, 80), email: text(event?.recipient?.email, 254) },\n  actorFirstName: text(event?.actorFirstName, 80),\n  loan: {\n    id: text(event?.loan?.id, 64),\n    toolName: text(event?.loan?.toolName, 120),\n    startDate: text(event?.loan?.startDate, 10),\n    endDate: text(event?.loan?.endDate, 10),\n  },\n};\nconst wellFormed =\n  clean.eventId !== '' &&\n  clean.loan.id !== '' &&\n  clean.type !== '' &&\n  /^[^\\s@<>,;]+@[^\\s@<>,;]+$/.test(clean.recipient.email);\nif (!wellFormed) return reject(400, 'malformed');\n\nreturn [{ json: { valid: true, status: 200, event: clean } }];\n"
+      },
+      "id": "44d128fd-dc11-50ad-bdce-b79be0067abb",
+      "name": "Verify signature",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "0af08927-5faf-5020-8514-19cb724bab89",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "cca9a0e7-d894-5f97-9f96-2cb2708006a2",
+      "name": "Signature valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { error: $json.status === 400 ? \"Invalid payload.\" : \"Invalid signature.\" } }}",
+        "options": {
+          "responseCode": "={{ $json.status }}"
+        }
+      },
+      "id": "cf0eb1c6-79c8-5678-bfce-40f722ce290c",
+      "name": "Respond 401",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1100,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "3fd7ba39-833c-5114-845c-2b1430143dc1",
+      "name": "Respond 200",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "06ef6d28-7940-5f8d-9d38-9639ba328e95",
+              "name": "event",
+              "type": "object",
+              "value": "={{ $('Verify signature').item.json.event }}"
+            },
+            {
+              "id": "19a9f143-81c3-5b7c-8f03-315b2a427e74",
+              "name": "appUrl",
+              "type": "string",
+              "value": "={{ $env.LENDLOOP_APP_URL }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "064dd69f-5062-52f2-8b13-d99660dab062",
+      "name": "Add app link",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1320,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// One short plain-text message per event type, built only from the webhook payload.\nconst { event, appUrl } = $input.first().json;\nconst { recipient, actorFirstName: actor, loan } = event;\nconst dates = loan.startDate === loan.endDate ? `on ${loan.startDate}` : `from ${loan.startDate} to ${loan.endDate}`;\nconst tool = loan.toolName;\n\nconst templates = {\n  'request.created': {\n    subject: `${actor} would like to borrow your ${tool}`,\n    lines: [`${actor} has asked to borrow your ${tool} ${dates}.`, 'Open LendLoop to approve or decline the request:'],\n  },\n  'request.approved': {\n    subject: `Your request for the ${tool} was approved`,\n    lines: [`Good news: ${actor} approved your request to borrow the ${tool} ${dates}.`, 'Details are in LendLoop:'],\n  },\n  'request.declined': {\n    subject: `Your request for the ${tool} was declined`,\n    lines: [`${actor} could not lend you the ${tool} ${dates}.`, 'There may be another one nearby:'],\n  },\n  'request.cancelled': {\n    subject: `${actor} cancelled their request for your ${tool}`,\n    lines: [`${actor} no longer needs your ${tool} ${dates}, so those dates are free again.`, 'Your listings:'],\n  },\n  'loan.cancelled': {\n    subject: `${actor} cancelled the loan of the ${tool}`,\n    lines: [`${actor} cancelled the loan of ${tool} (${loan.startDate} – ${loan.endDate}).`, 'See what else is happening in LendLoop:'],\n  },\n  'loan.returned': {\n    subject: `Thanks for returning the ${tool}`,\n    lines: [`${actor} marked the ${tool} as returned. Thanks for bringing it back!`, 'Borrow something else:'],\n  },\n};\n// An authentic event of a type this workflow does not know means Convex and\n// n8n are out of step. Fail loudly (the error workflow reports it) instead of\n// sending an empty email; the 200 has already gone out, so Convex will not\n// pointlessly retry something a retry cannot fix.\nconst template = Object.hasOwn(templates, event.type) ? templates[event.type] : null;\nif (!template) {\n  throw new Error(`Unknown loan event type \"${event.type}\" (event ${event.eventId}). Add it to the templates in \"Compose email\".`);\n}\n\nreturn [{\n  json: {\n    idempotencyKey: `notification:${event.eventId}`,\n    loanId: loan.id,\n    kind: 'notification',\n    to: recipient.email,\n    subject: template.subject,\n    text: [`Hi ${recipient.firstName || 'there'},`, '', template.lines[0], '', template.lines[1], appUrl, '', '— LendLoop'].join('\\n'),\n  },\n}];\n"
+      },
+      "id": "0bdc889e-540b-53e6-a107-5347f754f38b",
+      "name": "Compose email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "LendLoopConvexRq",
+          "mode": "list",
+          "cachedResultName": "LendLoop – Signed Convex request",
+          "cachedResultUrl": "/workflow/LendLoopConvexRq"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "method": "POST",
+            "path": "/n8n/activity",
+            "payload": "={{ { idempotencyKey: $json.idempotencyKey, loanId: $json.loanId, kind: $json.kind, status: 'claimed', channel: 'email' } }}",
+            "context": "={{ $json }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "method",
+              "displayName": "method",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "path",
+              "displayName": "path",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "payload",
+              "displayName": "payload",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            },
+            {
+              "id": "context",
+              "displayName": "context",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "f7806664-c931-5bdb-811e-1ffe2c541bb9",
+      "name": "Claim delivery",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        1760,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "f6e01cf0-d72f-5de6-9a83-39ab05076f6e",
+              "leftValue": "={{ $json.response.proceed }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "7f873dd6-222c-5777-93d4-0fae270e3a52",
+      "name": "Proceed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1980,
+        0
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "45416abf-9814-5f7e-a8c7-52f6497eb3ad",
+      "name": "Already handled",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2200,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.LENDLOOP_FROM_EMAIL }}",
+        "toEmail": "={{ $json.context.to }}",
+        "subject": "={{ $json.context.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $json.context.text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "c0946e5b-ca5a-5394-a562-e94f0a44cb35",
+      "name": "Send email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        2200,
+        0
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "LendLoopSmtp0001",
+          "name": "LendLoop SMTP (Mailpit)"
+        }
+      },
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "LendLoopConvexRq",
+          "mode": "list",
+          "cachedResultName": "LendLoop – Signed Convex request",
+          "cachedResultUrl": "/workflow/LendLoopConvexRq"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "method": "POST",
+            "path": "/n8n/activity",
+            "payload": "={{ { idempotencyKey: $('Claim delivery').item.json.context.idempotencyKey, loanId: $('Claim delivery').item.json.context.loanId, kind: $('Claim delivery').item.json.context.kind, status: 'sent', channel: 'email' } }}",
+            "context": "={{ {} }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "method",
+              "displayName": "method",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "path",
+              "displayName": "path",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "payload",
+              "displayName": "payload",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            },
+            {
+              "id": "context",
+              "displayName": "context",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "70bba6fb-765e-5ae6-94bb-1161710db31a",
+      "name": "Record sent",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        2420,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "LendLoopConvexRq",
+          "mode": "list",
+          "cachedResultName": "LendLoop – Signed Convex request",
+          "cachedResultUrl": "/workflow/LendLoopConvexRq"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "method": "POST",
+            "path": "/n8n/activity",
+            "payload": "={{ { idempotencyKey: $('Claim delivery').item.json.context.idempotencyKey, loanId: $('Claim delivery').item.json.context.loanId, kind: $('Claim delivery').item.json.context.kind, status: 'failed', channel: 'email', error: String($json.error?.message ?? $json.error ?? $json.message ?? 'Email could not be sent').slice(0, 300) } }}",
+            "context": "={{ { error: String($json.error?.message ?? $json.error ?? $json.message ?? 'Email could not be sent').slice(0, 300) } }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "method",
+              "displayName": "method",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "path",
+              "displayName": "path",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "payload",
+              "displayName": "payload",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            },
+            {
+              "id": "context",
+              "displayName": "context",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "e3ad9f88-6fdd-58a2-aeeb-a60a06ef1ee9",
+      "name": "Record failed",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        2420,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "errorMessage": "=Notification email could not be sent: {{ $json.context.error }}"
+      },
+      "id": "690089cf-402c-5883-8255-42afa7b4df06",
+      "name": "Fail execution",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        2640,
+        100
+      ]
+    }
+  ],
+  "connections": {
+    "Loan event webhook": {
+      "main": [
+        [
+          {
+            "node": "Read raw body",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read raw body": {
+      "main": [
+        [
+          {
+            "node": "Compute expected signature",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compute expected signature": {
+      "main": [
+        [
+          {
+            "node": "Verify signature",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify signature": {
+      "main": [
+        [
+          {
+            "node": "Signature valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Signature valid?": {
+      "main": [
+        [
+          {
+            "node": "Respond 200",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 401",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond 200": {
+      "main": [
+        [
+          {
+            "node": "Add app link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add app link": {
+      "main": [
+        [
+          {
+            "node": "Compose email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compose email": {
+      "main": [
+        [
+          {
+            "node": "Claim delivery",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim delivery": {
+      "main": [
+        [
+          {
+            "node": "Proceed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Proceed?": {
+      "main": [
+        [
+          {
+            "node": "Send email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Already handled",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send email": {
+      "main": [
+        [
+          {
+            "node": "Record sent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Record failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record failed": {
+      "main": [
+        [
+          {
+            "node": "Fail execution",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false,
+    "errorWorkflow": "LendLoopErrors01"
+  },
+  "staticData": null,
+  "meta": null,
+  "nodeGroups": [],
+  "pinData": {},
+  "versionId": "c327e369-b4a7-4548-bcb7-ae35c22a327d",
+  "activeVersionId": "c327e369-b4a7-4548-bcb7-ae35c22a327d",
+  "versionCounter": 3,
+  "triggerCount": 1,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "versionMetadata": {
+    "name": null,
+    "description": null
+  }
+}

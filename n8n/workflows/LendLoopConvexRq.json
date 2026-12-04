@@ -1,0 +1,362 @@
+{
+  "updatedAt": "2026-12-04T09:36:50.622Z",
+  "createdAt": "2026-12-04T09:36:50.622Z",
+  "id": "LendLoopConvexRq",
+  "name": "LendLoop – Signed Convex request",
+  "description": null,
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Signed Convex request\nThe one place that talks to Convex. Builds the body **once**, signs `<timestamp>.<body>` with HMAC-SHA256 and sends those exact bytes.\n\nThe secret lives in the **Crypto credential**; it never appears in this workflow or in `$env`.\nInputs: `method`, `path`, `payload` (object, ignored for GET), `context` (returned untouched). Output: `{ response, context }`.",
+        "height": 200,
+        "width": 900
+      },
+      "id": "789b4a5d-98a8-59a8-967f-41ae8c5d084b",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "method"
+            },
+            {
+              "name": "path"
+            },
+            {
+              "name": "payload",
+              "type": "object"
+            },
+            {
+              "name": "context",
+              "type": "object"
+            }
+          ]
+        }
+      },
+      "id": "50733f91-4939-548e-a5c4-e7564f1c0d65",
+      "name": "When called by another workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "24613af6-6dc7-5943-9d8b-4a6608bdfa9f",
+              "name": "method",
+              "type": "string",
+              "value": "={{ $json.method }}"
+            },
+            {
+              "id": "60496f98-af3d-58f1-8e3f-2c948f842493",
+              "name": "path",
+              "type": "string",
+              "value": "={{ $json.path }}"
+            },
+            {
+              "id": "6bd88448-39e4-5ae5-98e1-ecc373855fa4",
+              "name": "body",
+              "type": "string",
+              "value": "={{ $json.method === 'GET' ? '' : JSON.stringify($json.payload) }}"
+            },
+            {
+              "id": "7249e812-94ad-5605-9d7d-44e47fbec48b",
+              "name": "timestamp",
+              "type": "string",
+              "value": "={{ Math.floor(Date.now() / 1000).toString() }}"
+            },
+            {
+              "id": "3259d82e-35a0-5f99-8e22-1b41dd9f0f24",
+              "name": "context",
+              "type": "object",
+              "value": "={{ $json.context ?? {} }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f9286f03-29ff-5491-8cc7-42255402387b",
+      "name": "Build request",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $json.timestamp + '.' + $json.body }}",
+        "dataPropertyName": "signature",
+        "encoding": "hex"
+      },
+      "id": "41d65df6-5c43-5e54-a2b1-3ce5563f54e9",
+      "name": "Sign (HMAC-SHA256)",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ],
+      "credentials": {
+        "crypto": {
+          "id": "LendLoopHmacOut1",
+          "name": "LendLoop callback signing secret (n8n -> Convex)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "4a4358ca-4f96-5e50-a285-2a3847ff463d",
+              "leftValue": "={{ $json.method }}",
+              "rightValue": "GET",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "dbc14d86-2423-5d96-967e-fff1f3dcd48d",
+      "name": "Has a body?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "={{ $json.method }}",
+        "url": "={{ $env.LENDLOOP_CONVEX_SITE_URL.replace(/\\/+$/, '') + $json.path }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-LendLoop-Timestamp",
+              "value": "={{ $json.timestamp }}"
+            },
+            {
+              "name": "X-LendLoop-Signature",
+              "value": "=sha256={{ $json.signature }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.body }}",
+        "options": {
+          "timeout": 10000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "id": "16147d6f-640c-5ffa-b974-5994535e963d",
+      "name": "Send with body",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        880,
+        -100
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.LENDLOOP_CONVEX_SITE_URL.replace(/\\/+$/, '') + $json.path }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-LendLoop-Timestamp",
+              "value": "={{ $json.timestamp }}"
+            },
+            {
+              "name": "X-LendLoop-Signature",
+              "value": "=sha256={{ $json.signature }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 10000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "id": "991ddf44-f8cb-5862-8677-5e8d6ccfdbdc",
+      "name": "Send without body",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        880,
+        100
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a69cc1e6-ecec-5ccc-90af-d53d5a96cf8b",
+              "name": "response",
+              "type": "object",
+              "value": "={{ $json }}"
+            },
+            {
+              "id": "53077469-1433-54ea-9b15-e333ee56f3fd",
+              "name": "context",
+              "type": "object",
+              "value": "={{ $('Build request').item.json.context }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "cff17ea2-fd43-5f2f-9617-a30ed1d96101",
+      "name": "Return response",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1100,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "When called by another workflow": {
+      "main": [
+        [
+          {
+            "node": "Build request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build request": {
+      "main": [
+        [
+          {
+            "node": "Sign (HMAC-SHA256)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign (HMAC-SHA256)": {
+      "main": [
+        [
+          {
+            "node": "Has a body?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has a body?": {
+      "main": [
+        [
+          {
+            "node": "Send with body",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send without body",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send with body": {
+      "main": [
+        [
+          {
+            "node": "Return response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send without body": {
+      "main": [
+        [
+          {
+            "node": "Return response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "staticData": null,
+  "meta": null,
+  "nodeGroups": [],
+  "pinData": {},
+  "versionId": "5d8db5e4-c014-443b-ac5f-ed5c209a2c1d",
+  "activeVersionId": "5d8db5e4-c014-443b-ac5f-ed5c209a2c1d",
+  "versionCounter": 2,
+  "triggerCount": 0,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "versionMetadata": {
+    "name": null,
+    "description": null
+  }
+}

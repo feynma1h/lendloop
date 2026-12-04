@@ -1,0 +1,81 @@
+# Local automation stack for LendLoop: n8n + Mailpit (a catch-all SMTP inbox).
+#
+#   cp .env.n8n.example .env.n8n      # then fill in the two secrets
+#   docker compose up -d
+#   ./n8n/scripts/import.sh           # credentials + workflows, published
+#
+# See n8n/README.md for the design notes.
+
+name: lendloop
+
+services:
+  n8n:
+    # Pinned: workflow JSON, node versions and CLI commands were verified
+    # against exactly this release.
+    image: docker.n8n.io/n8nio/n8n:3.4.4
+    restart: unless-stopped
+    # Bound to loopback only. The editor has no owner account until someone
+    # creates one, so it must not be reachable from the network.
+    ports:
+      - "127.0.0.1:5678:5678"
+    # LENDLOOP_* settings, including the two HMAC secrets (see .env.n8n.example).
+    env_file: .env.n8n
+    # The secrets are container env so that `docker compose exec` (import.sh)
+    # can turn them into encrypted n8n credentials, but they are removed from
+    # the n8n server's own environment before it starts. That is what makes it
+    # safe to let workflows read `$env` for the non-secret LENDLOOP_* settings.
+    entrypoint:
+      - tini
+      - --
+      - /bin/sh
+      - -c
+      - unset LENDLOOP_WEBHOOK_SIGNING_SECRET LENDLOOP_CALLBACK_SIGNING_SECRET; exec /docker-entrypoint.sh
+    environment:
+      N8N_HOST: localhost
+      N8N_PORT: "5678"
+      N8N_PROTOCOL: http
+      N8N_WEBHOOK_URL: http://localhost:5678/
+      # Convex computes "today" in UTC, so the 09:00 reminder run is UTC too.
+      GENERIC_TIMEZONE: UTC
+      TZ: UTC
+      # Lets expressions read $env.LENDLOOP_CONVEX_SITE_URL / _APP_URL /
+      # _FROM_EMAIL / _OPS_EMAIL. n8n blocks this by default; see above for
+      # why no secret is reachable through it.
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
+      # No phone-home from a take-home project.
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
+      N8N_PERSONALIZATION_ENABLED: "false"
+      # Keep execution history small but long enough to debug a failure.
+      EXECUTIONS_DATA_PRUNE: "true"
+      EXECUTIONS_DATA_MAX_AGE: "168"
+    extra_hosts:
+      # Lets the container reach a Convex backend running on the host (Linux).
+      - "host.docker.internal:host-gateway"
+    volumes:
+      # Named volume only. import.sh copies ./n8n in with `docker compose cp`
+      # instead of a bind mount, so setup does not depend on Docker Desktop
+      # file-sharing permissions for the folder the repo lives in.
+      - n8n_data:/home/node/.n8n
+    depends_on:
+      - mailpit
+    healthcheck:
+      test:
+        ["CMD-SHELL", "wget -qO- http://127.0.0.1:5678/healthz >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  mailpit:
+    image: axllent/mailpit:v1.34.1
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:1025:1025" # SMTP
+      - "127.0.0.1:8025:8025" # web UI + API
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+
+volumes:
+  n8n_data:
