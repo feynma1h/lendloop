@@ -1,10 +1,18 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { Button } from "@/components/ui/button";
+
+type Content = { title: string; children: ReactNode };
 
 /**
- * Modal built on the native <dialog> element, which gives us focus trapping,
- * Escape-to-close, and the backdrop for free.
+ * Modal built on the native <dialog> element, which gives us the inert page,
+ * focus containment, Escape-to-close, the backdrop and focus return for free.
+ * `closedby="any"` adds click-outside-to-close; the entry and exit
+ * transitions live in globals.css.
+ *
+ * Children are unmounted once the dialog has finished closing, so a form
+ * inside it starts fresh the next time it opens.
  */
 export function Dialog({
   open,
@@ -18,34 +26,86 @@ export function Dialog({
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+
+  // Callers usually clear their state as they close, which would empty the
+  // dialog while it fades out. Keep the last open content until it is gone.
+  const [last, setLast] = useState<Content | null>(null);
+  if (open && (last?.title !== title || last?.children !== children)) {
+    setLast({ title, children });
+  }
+  const content = open ? { title, children } : last;
 
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
+    if (open && !dialog.open) {
+      dialog.showModal();
+      dialog.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+    }
     if (!open && dialog.open) dialog.close();
   }, [open]);
+
+  // Click-outside for browsers without `closedby`. Compares pointer
+  // positions rather than event targets, and needs both the press and the
+  // release outside so a text selection that ends on the backdrop is safe.
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog || "closedBy" in HTMLDialogElement.prototype) return;
+    const outside = (event: PointerEvent) => {
+      const box = dialog.getBoundingClientRect();
+      return (
+        event.clientX < box.left ||
+        event.clientX > box.right ||
+        event.clientY < box.top ||
+        event.clientY > box.bottom
+      );
+    };
+    let pressedOutside = false;
+    const down = (event: PointerEvent) => {
+      pressedOutside = outside(event);
+    };
+    const up = (event: PointerEvent) => {
+      if (pressedOutside && outside(event)) dialog.close();
+    };
+    dialog.addEventListener("pointerdown", down);
+    dialog.addEventListener("pointerup", up);
+    return () => {
+      dialog.removeEventListener("pointerdown", down);
+      dialog.removeEventListener("pointerup", up);
+    };
+  }, []);
+
+  const handleClose = () => {
+    onClose();
+    const dialog = ref.current;
+    if (!dialog) return;
+    // Drop the content once the exit transition (if any) has finished.
+    void Promise.allSettled(
+      dialog.getAnimations().map((animation) => animation.finished),
+    ).then(() => {
+      if (!dialog.open) setLast(null);
+    });
+  };
 
   return (
     <dialog
       ref={ref}
-      onClose={onClose}
-      onClick={(event) => {
-        // A click on the backdrop lands on the <dialog> element itself.
-        if (event.target === ref.current) onClose();
-      }}
-      aria-labelledby="dialog-title"
-      className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-2xl border border-line bg-surface p-0 text-ink shadow-float"
+      onClose={handleClose}
+      aria-labelledby={titleId}
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100vw-2rem))] rounded-2xl border border-line bg-surface p-0 text-ink shadow-float"
+      // Not in React's DOM types yet.
+      {...({ closedby: "any" } as object)}
     >
-      {open && (
+      {content && (
         <div className="p-6">
           <div className="mb-4 flex items-start justify-between gap-4">
-            <h2 id="dialog-title" className="text-lg font-medium">
-              {title}
-            </h2>
+            <h1 id={titleId} className="text-lg font-medium">
+              {content.title}
+            </h1>
             <button
               type="button"
-              onClick={onClose}
+              onClick={() => ref.current?.close()}
               aria-label="Close"
               className="-m-1 rounded-lg p-1 text-muted transition-colors hover:bg-line/50 hover:text-ink"
             >
@@ -63,9 +123,43 @@ export function Dialog({
               </svg>
             </button>
           </div>
-          {children}
+          {content.children}
         </div>
       )}
     </dialog>
+  );
+}
+
+/**
+ * Confirmation for a destructive action. Focus starts on Cancel, so a stray
+ * Enter keeps things as they are.
+ */
+export function ConfirmDialog({
+  open,
+  onClose,
+  onConfirm,
+  title,
+  confirmLabel,
+  children,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+  title: string;
+  confirmLabel: string;
+  children?: ReactNode;
+}) {
+  return (
+    <Dialog open={open} onClose={onClose} title={title}>
+      {children && <div className="text-sm text-muted">{children}</div>}
+      <div className="mt-6 flex justify-end gap-2">
+        <Button variant="ghost" data-autofocus onClick={onClose}>
+          Cancel
+        </Button>
+        <Button variant="danger" onClick={onConfirm}>
+          {confirmLabel}
+        </Button>
+      </div>
+    </Dialog>
   );
 }

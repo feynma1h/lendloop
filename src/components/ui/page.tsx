@@ -31,11 +31,13 @@ export function EmptyState({ title, children }: { title: string; children?: Reac
 
 export function ListSkeleton({ rows = 3 }: { rows?: number }) {
   return (
-    <div className="space-y-3" aria-busy="true" aria-label="Loading">
+    <div role="status" className="space-y-3">
+      <span className="sr-only">Loading…</span>
       {Array.from({ length: rows }, (_, index) => (
         <div
           key={index}
-          className="h-20 animate-pulse rounded-2xl border border-line bg-surface"
+          aria-hidden="true"
+          className="h-20 rounded-2xl border border-line bg-surface motion-safe:animate-pulse"
         />
       ))}
     </div>

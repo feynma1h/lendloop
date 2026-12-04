@@ -1,36 +1,173 @@
 @import "tailwindcss";
 
+/*
+ * Colour tokens. Each one is a light/dark pair resolved by `light-dark()`,
+ * which follows the `color-scheme` set on the root, so the whole UI (and the
+ * browser's own controls, scrollbars and date pickers) follows the system
+ * setting without a single `dark:` variant in the components.
+ */
+:root {
+  color-scheme: light dark;
+
+  --canvas: light-dark(#faf9f6, #161512);
+  --surface: light-dark(#ffffff, #1f1e1a);
+  --line: light-dark(#e7e4dc, #37352e);
+  --ink: light-dark(#1c1b18, #f2f0ea);
+  --muted: light-dark(#6b675e, #a8a397);
+  --brand: light-dark(#1f6f54, #5fc49c);
+  --brand-strong: light-dark(#17553f, #86d8b6);
+  --brand-soft: light-dark(#e6f2ec, #1b3a2e);
+  --on-brand: light-dark(#ffffff, #0e2a20);
+  --warn: light-dark(#a15c07, #e2a54a);
+  --warn-soft: light-dark(#fdf3e1, #3a2c12);
+  --danger: light-dark(#b42318, #f0857a);
+  --danger-soft: light-dark(#fdecea, #3d1a16);
+  --on-danger: light-dark(#ffffff, #2a0b08);
+  --backdrop: light-dark(rgb(28 27 24 / 0.45), rgb(0 0 0 / 0.6));
+  --float-shadow: light-dark(rgb(28 27 24 / 0.08), rgb(0 0 0 / 0.45));
+
+  accent-color: var(--brand);
+}
+
 @theme inline {
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
 
-  --color-canvas: #faf9f6;
-  --color-surface: #ffffff;
-  --color-line: #e7e4dc;
-  --color-ink: #1c1b18;
-  --color-muted: #6b675e;
-  --color-brand: #1f6f54;
-  --color-brand-strong: #17553f;
-  --color-brand-soft: #e6f2ec;
-  --color-warn: #a15c07;
-  --color-warn-soft: #fdf3e1;
-  --color-danger: #b42318;
-  --color-danger-soft: #fdecea;
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-soft: var(--brand-soft);
+  --color-on-brand: var(--on-brand);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-on-danger: var(--on-danger);
 
   --default-transition-duration: 150ms;
   --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-  --shadow-float: 0 8px 24px rgb(28 27 24 / 0.08);
+  --shadow-float: 0 8px 24px var(--float-shadow);
 }
 
 body {
-  background: var(--color-canvas);
-  color: var(--color-ink);
+  background: var(--canvas);
+  color: var(--ink);
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-brand);
+  outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
 
+::selection {
+  background: var(--brand-soft);
+  color: var(--ink);
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+/*
+ * Modal dialogs.
+ *
+ * Entry and exit are CSS transitions: `@starting-style` gives the entry a
+ * "from" state, and transitioning `display` and `overlay` keeps the dialog
+ * in the top layer while it fades out. Browsers without discrete transitions
+ * simply close it instantly.
+ */
+dialog {
+  opacity: 0;
+  transition-property: opacity, translate, display, overlay;
+  transition-duration: 200ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Kept out of the shorthand so older browsers don't drop the transition. */
+  transition-behavior: allow-discrete;
+
+  @media (prefers-reduced-motion: no-preference) {
+    translate: 0 0.5rem;
+  }
+}
+
+dialog[open] {
+  opacity: 1;
+
+  @starting-style {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    translate: 0 0;
+
+    @starting-style {
+      translate: 0 0.5rem;
+    }
+  }
+}
+
+/* Stop scroll gestures in the dialog from scrolling the page behind it. */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
 dialog::backdrop {
-  background: rgb(28 27 24 / 0.45);
+  /* A scroll container, so that `overscroll-behavior` applies to it too. */
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: transparent;
+  transition-property: background-color, display, overlay;
+  transition-duration: 200ms;
+  transition-timing-function: ease-out;
+  transition-behavior: allow-discrete;
+}
+
+dialog[open]::backdrop {
+  background-color: var(--backdrop);
+
+  @starting-style {
+    background-color: transparent;
+  }
+}
+
+/* Toasts slide up as they are added. */
+.toast {
+  transition-property: opacity, translate;
+  transition-duration: 200ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+
+  @starting-style {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    @starting-style {
+      translate: 0 0.5rem;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog,
+  dialog::backdrop,
+  .toast {
+    transition-duration: 100ms;
+  }
+}
+
+/*
+ * Field validation. `:user-invalid` only matches once the user has edited
+ * and left a field, or tried to submit, so nothing is red on first paint.
+ */
+.field-control:user-invalid {
+  border-color: var(--danger);
+  background-color: var(--danger-soft);
 }

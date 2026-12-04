@@ -31,12 +31,15 @@ export function ToolForm({
   initial = EMPTY,
   submitLabel,
   pending,
+  error,
   onSubmit,
   onCancel,
 }: {
   initial?: ToolFormValues;
   submitLabel: string;
   pending: boolean;
+  /** A failed save, shown next to the buttons. */
+  error?: string | null;
   onSubmit: (values: ToolFormValues) => void;
   onCancel: () => void;
 }) {
@@ -51,10 +54,11 @@ export function ToolForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <Field label="Name">
+      <Field label="Name" validates>
         <Input
           required
-          autoFocus
+          data-autofocus
+          autoComplete="off"
           maxLength={LIMITS.toolName}
           placeholder="Cordless drill"
           value={values.name}
@@ -98,6 +102,11 @@ export function ToolForm({
           onChange={(event) => set("description", event.target.value)}
         />
       </Field>
+      {error && (
+        <p role="alert" className="text-sm text-danger">
+          {error}
+        </p>
+      )}
       <div className="flex justify-end gap-2 pt-2">
         <Button variant="ghost" onClick={onCancel}>
           Cancel

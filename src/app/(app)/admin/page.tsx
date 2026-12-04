@@ -3,10 +3,12 @@
 import { useMutation, useQuery } from "convex/react";
 import { useState } from "react";
 import { api } from "@convex/_generated/api";
+import type { Id } from "@convex/_generated/dataModel";
 import { CATEGORY_LABELS } from "@convex/lib/constants";
 import { LoanStatusBadge, AutomationActivity } from "@/components/loan-card";
 import { Badge, Meta, TrustedBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/dialog";
 import { Card, EmptyState, ListSkeleton, PageHeader } from "@/components/ui/page";
 import { useAsyncAction } from "@/hooks/use-async-action";
 import { useNow, useToday } from "@/hooks/use-clock";
@@ -46,6 +48,9 @@ function AllListings() {
   const remove = useAsyncAction(useMutation(api.tools.remove), {
     success: "Listing removed",
   });
+  const [removing, setRemoving] = useState<{ id: Id<"tools">; name: string } | null>(
+    null,
+  );
   if (tools === undefined) return <ListSkeleton />;
   if (tools.length === 0) return <EmptyState title="No listings" />;
   return (
@@ -66,20 +71,26 @@ function AllListings() {
             variant="danger"
             size="sm"
             pending={remove.pending}
-            onClick={() => {
-              if (
-                window.confirm(
-                  `Remove “${tool.name}” for everyone? Pending requests will be declined.`,
-                )
-              ) {
-                void remove.run({ toolId: tool._id });
-              }
-            }}
+            onClick={() => setRemoving({ id: tool._id, name: tool.name })}
           >
             Remove listing
           </Button>
         </Card>
       ))}
+      <ConfirmDialog
+        open={removing !== null}
+        onClose={() => setRemoving(null)}
+        onConfirm={() => {
+          if (!removing) return;
+          // Close first: the result is reported in a toast, which a modal would hide.
+          setRemoving(null);
+          void remove.run({ toolId: removing.id });
+        }}
+        title={`Remove “${removing?.name}” for everyone?`}
+        confirmLabel="Remove listing"
+      >
+        Its owner and every neighbor will lose it, and pending requests will be declined.
+      </ConfirmDialog>
     </div>
   );
 }

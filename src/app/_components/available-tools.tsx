@@ -41,13 +41,16 @@ export function AvailableTools({
 
 export function AvailableToolsSkeleton() {
   return (
-    <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
-      {Array.from({ length: 6 }, (_, index) => (
-        <li
-          key={index}
-          className="h-12 animate-pulse rounded-xl border border-line bg-surface"
-        />
-      ))}
-    </ul>
+    <div role="status">
+      <span className="sr-only">Loading available tools…</span>
+      <div aria-hidden="true" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {Array.from({ length: 6 }, (_, index) => (
+          <div
+            key={index}
+            className="h-12 rounded-xl border border-line bg-surface motion-safe:animate-pulse"
+          />
+        ))}
+      </div>
+    </div>
   );
 }

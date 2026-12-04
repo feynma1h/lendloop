@@ -58,7 +58,10 @@ function CategoryFilter({
 export default function BrowseToolsPage() {
   const today = useToday();
   const [category, setCategory] = useState<ToolCategory | null>(null);
+  // The tool stays set while the dialog closes, so it has something to show
+  // as it fades out; `requestOpen` is what opens and closes it.
   const [requesting, setRequesting] = useState<Tool | null>(null);
+  const [requestOpen, setRequestOpen] = useState(false);
   const tools = useQuery(
     api.tools.list,
     today ? { today, category: category ?? undefined } : "skip",
@@ -83,7 +86,14 @@ export default function BrowseToolsPage() {
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {tools.map((tool) => (
-            <ToolCard key={tool._id} tool={tool} onRequest={() => setRequesting(tool)} />
+            <ToolCard
+              key={tool._id}
+              tool={tool}
+              onRequest={() => {
+                setRequesting(tool);
+                setRequestOpen(true);
+              }}
+            />
           ))}
         </div>
       )}
@@ -93,7 +103,8 @@ export default function BrowseToolsPage() {
           key={requesting._id}
           tool={requesting}
           today={today}
-          onClose={() => setRequesting(null)}
+          open={requestOpen}
+          onClose={() => setRequestOpen(false)}
         />
       )}
     </>

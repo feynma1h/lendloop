@@ -7,7 +7,7 @@ const base =
   "inline-flex shrink-0 items-center justify-center gap-2 rounded-lg font-medium whitespace-nowrap transition-[color,background-color,border-color,transform] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-brand text-white hover:bg-brand-strong",
+  primary: "bg-brand text-on-brand hover:bg-brand-strong",
   secondary: "border border-line bg-surface text-ink hover:bg-canvas",
   ghost: "text-muted hover:bg-line/50 hover:text-ink",
   danger: "border border-danger/30 bg-surface text-danger hover:bg-danger-soft",

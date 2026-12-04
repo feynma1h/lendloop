@@ -10,7 +10,7 @@ import { AvailabilityBadge } from "@/components/availability-badge";
 import { ToolForm, type ToolFormValues } from "@/components/tool-form";
 import { Badge, Meta } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { ConfirmDialog, Dialog } from "@/components/ui/dialog";
 import { Card, EmptyState, ListSkeleton, PageHeader } from "@/components/ui/page";
 import { useAsyncAction } from "@/hooks/use-async-action";
 import { useToday } from "@/hooks/use-clock";
@@ -22,12 +22,15 @@ export default function MyListingsPage() {
   const today = useToday();
   const listings = useQuery(api.tools.listMine, today ? { today } : "skip");
   const [editing, setEditing] = useState<Editing>(null);
+  const [removing, setRemoving] = useState<Listing | null>(null);
 
   const create = useAsyncAction(useMutation(api.tools.create), {
     success: "Tool listed",
+    inlineError: true,
   });
   const update = useAsyncAction(useMutation(api.tools.update), {
     success: "Listing updated",
+    inlineError: true,
   });
   const remove = useAsyncAction(useMutation(api.tools.remove), {
     success: "Listing removed",
@@ -41,14 +44,16 @@ export default function MyListingsPage() {
     if (ok) setEditing(null);
   };
 
+  const openEditor = (next: NonNullable<Editing>) => {
+    create.clearError();
+    update.clearError();
+    setEditing(next);
+  };
+
+  // Close first: the result is reported in a toast, which a modal would hide.
   const handleRemove = (listing: Listing) => {
-    const warning =
-      listing.pendingRequestCount > 0
-        ? ` ${listing.pendingRequestCount} pending request(s) will be declined.`
-        : "";
-    if (window.confirm(`Remove “${listing.name}”?${warning}`)) {
-      void remove.run({ toolId: listing._id });
-    }
+    setRemoving(null);
+    void remove.run({ toolId: listing._id });
   };
 
   return (
@@ -57,7 +62,7 @@ export default function MyListingsPage() {
         title="My listings"
         description="Tools you are willing to lend"
         action={
-          <Button onClick={() => setEditing({ mode: "create" })}>List a tool</Button>
+          <Button onClick={() => openEditor({ mode: "create" })}>List a tool</Button>
         }
       />
 
@@ -99,7 +104,7 @@ export default function MyListingsPage() {
                   <Button
                     variant="secondary"
                     size="sm"
-                    onClick={() => setEditing({ mode: "edit", listing })}
+                    onClick={() => openEditor({ mode: "edit", listing })}
                   >
                     Edit
                   </Button>
@@ -107,7 +112,7 @@ export default function MyListingsPage() {
                     variant="danger"
                     size="sm"
                     pending={remove.pending}
-                    onClick={() => handleRemove(listing)}
+                    onClick={() => setRemoving(listing)}
                   >
                     Remove
                   </Button>
@@ -138,11 +143,26 @@ export default function MyListingsPage() {
             }
             submitLabel={editing.mode === "edit" ? "Save changes" : "List tool"}
             pending={create.pending || update.pending}
+            error={editing.mode === "edit" ? update.error : create.error}
             onSubmit={handleSubmit}
             onCancel={() => setEditing(null)}
           />
         )}
       </Dialog>
+
+      <ConfirmDialog
+        open={removing !== null}
+        onClose={() => setRemoving(null)}
+        onConfirm={() => removing && handleRemove(removing)}
+        title={`Remove “${removing?.name}”?`}
+        confirmLabel="Remove listing"
+      >
+        {removing && removing.pendingRequestCount > 0
+          ? `Neighbors will no longer see it, and ${removing.pendingRequestCount} pending request${
+              removing.pendingRequestCount === 1 ? "" : "s"
+            } will be declined.`
+          : "Neighbors will no longer see it or be able to request it."}
+      </ConfirmDialog>
     </>
   );
 }
