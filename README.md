@@ -106,6 +106,8 @@ src/
   app/page.tsx          Public landing page
   app/_components/      Landing-page parts: sign-in button, loan preview, live tool list
   app/(app)/            Signed-in pages: tools, listings, requests, incoming, admin
+  app/globals.css       Light/dark colour tokens, dialog and toast transitions
+  components/ui/        Shared primitives: dialog, form fields, toasts, buttons
   components/ hooks/ lib/
 n8n/
   workflows/            Exported workflow JSON (no secrets)
@@ -533,3 +535,9 @@ The n8n workflows were tested end to end against a local Convex backend and Mail
 - **The landing-page sign-in uses Clerk's modal**, and protected routes redirect to
   Clerk's hosted sign-in page. Dedicated `/sign-in` and `/sign-up` routes would be the
   next step for a branded flow.
+- **Dark mode follows the system setting; there is no in-app toggle.** Clerk's own UI
+  (the sign-in modal and the user menu) is not themed to match, so it stays light on a
+  dark page.
+- **Dialog exit transitions are a progressive enhancement.** They rely on transitioning
+  `display` and `overlay`; browsers without that close the dialog instantly. Opening,
+  focus handling and click-outside-to-close work everywhere.
