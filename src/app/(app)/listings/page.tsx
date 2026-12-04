@@ -8,7 +8,7 @@ import { api } from "@convex/_generated/api";
 import { CATEGORY_LABELS, CONDITION_LABELS } from "@convex/lib/constants";
 import { AvailabilityBadge } from "@/components/availability-badge";
 import { ToolForm, type ToolFormValues } from "@/components/tool-form";
-import { Badge } from "@/components/ui/badge";
+import { Badge, Meta } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Card, EmptyState, ListSkeleton, PageHeader } from "@/components/ui/page";
@@ -24,13 +24,13 @@ export default function MyListingsPage() {
   const [editing, setEditing] = useState<Editing>(null);
 
   const create = useAsyncAction(useMutation(api.tools.create), {
-    success: "Tool listed.",
+    success: "Tool listed",
   });
   const update = useAsyncAction(useMutation(api.tools.update), {
-    success: "Listing updated.",
+    success: "Listing updated",
   });
   const remove = useAsyncAction(useMutation(api.tools.remove), {
-    success: "Listing removed.",
+    success: "Listing removed",
   });
 
   const handleSubmit = async (values: ToolFormValues) => {
@@ -55,7 +55,7 @@ export default function MyListingsPage() {
     <>
       <PageHeader
         title="My listings"
-        description="Tools you are willing to lend."
+        description="Tools you are willing to lend"
         action={
           <Button onClick={() => setEditing({ mode: "create" })}>List a tool</Button>
         }
@@ -77,9 +77,11 @@ export default function MyListingsPage() {
                     <h3 className="font-medium">{listing.name}</h3>
                     <AvailabilityBadge availability={listing.availability} />
                   </div>
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    <Badge>{CATEGORY_LABELS[listing.category]}</Badge>
-                    <Badge>{CONDITION_LABELS[listing.condition]}</Badge>
+                  <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
+                    <Meta>
+                      {CATEGORY_LABELS[listing.category]} ·{" "}
+                      {CONDITION_LABELS[listing.condition]}
+                    </Meta>
                     {listing.pendingRequestCount > 0 && (
                       <Link href="/incoming">
                         <Badge tone="warn">

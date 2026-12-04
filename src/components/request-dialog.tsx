@@ -24,7 +24,7 @@ export function RequestDialog({
   const [endDate, setEndDate] = useState(addDaysIso(today, 2));
   const [note, setNote] = useState("");
   const { run, pending } = useAsyncAction(useMutation(api.loans.request), {
-    success: `Request sent to ${tool.ownerName}.`,
+    success: `Request sent to ${tool.ownerName}`,
   });
 
   const handleSubmit = async (event: FormEvent) => {

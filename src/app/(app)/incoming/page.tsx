@@ -10,16 +10,16 @@ import { useToday } from "@/hooks/use-clock";
 
 function LenderActions({ loan, today }: { loan: LoanView; today: string | null }) {
   const cancel = useAsyncAction(useMutation(api.loans.cancel), {
-    success: "Loan cancelled.",
+    success: "Loan cancelled",
   });
   const approve = useAsyncAction(useMutation(api.loans.approve), {
-    success: "Request approved.",
+    success: "Request approved",
   });
   const decline = useAsyncAction(useMutation(api.loans.decline), {
-    success: "Request declined.",
+    success: "Request declined",
   });
   const markReturned = useAsyncAction(useMutation(api.loans.markReturned), {
-    success: "Marked as returned.",
+    success: "Marked as returned",
   });
 
   if (loan.status === "pending") {
@@ -78,7 +78,7 @@ export default function IncomingRequestsPage() {
     <>
       <PageHeader
         title="Incoming requests"
-        description="Requests for your tools. Approve, decline, and mark loans returned."
+        description="Requests for your tools to approve, decline or mark returned"
       />
       {loans === undefined ? (
         <ListSkeleton />

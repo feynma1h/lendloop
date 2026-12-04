@@ -3,7 +3,7 @@ import type { api } from "@convex/_generated/api";
 import { CATEGORY_LABELS, CONDITION_LABELS } from "@convex/lib/constants";
 import { AvailabilityBadge } from "@/components/availability-badge";
 import { Person } from "@/components/loan-card";
-import { Badge } from "@/components/ui/badge";
+import { Badge, Meta } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/page";
 
@@ -16,10 +16,11 @@ export function ToolCard({ tool, onRequest }: { tool: Tool; onRequest: () => voi
         <h3 className="font-medium">{tool.name}</h3>
         <AvailabilityBadge availability={tool.availability} />
       </div>
-      <div className="mt-2 flex flex-wrap gap-1.5">
-        <Badge>{CATEGORY_LABELS[tool.category]}</Badge>
-        <Badge>{CONDITION_LABELS[tool.condition]}</Badge>
-      </div>
+      <p className="mt-1">
+        <Meta>
+          {CATEGORY_LABELS[tool.category]} · {CONDITION_LABELS[tool.condition]}
+        </Meta>
+      </p>
       {tool.description && <p className="mt-3 text-sm text-ink/80">{tool.description}</p>}
       <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-4 text-sm text-muted">
         {tool.isMine ? (

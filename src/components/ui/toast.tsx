@@ -40,7 +40,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div
             key={toast.id}
             role={toast.kind === "error" ? "alert" : "status"}
-            className={`pointer-events-auto max-w-md rounded-lg px-4 py-2.5 text-sm shadow-lg ${
+            className={`pointer-events-auto max-w-md rounded-lg px-4 py-3 text-sm shadow-float ${
               toast.kind === "error" ? "bg-danger text-white" : "bg-ink text-white"
             }`}
           >

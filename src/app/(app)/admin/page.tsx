@@ -5,7 +5,7 @@ import { useState } from "react";
 import { api } from "@convex/_generated/api";
 import { CATEGORY_LABELS } from "@convex/lib/constants";
 import { LoanStatusBadge, AutomationActivity } from "@/components/loan-card";
-import { Badge, TrustedBadge } from "@/components/ui/badge";
+import { Badge, Meta, TrustedBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, EmptyState, ListSkeleton, PageHeader } from "@/components/ui/page";
 import { useAsyncAction } from "@/hooks/use-async-action";
@@ -29,7 +29,7 @@ function AllLoans() {
             <h3 className="font-medium">{loan.toolName}</h3>
             <LoanStatusBadge loan={loan} />
           </div>
-          <p className="mt-1 text-sm text-muted">
+          <p className="mt-1 text-sm text-muted tabular-nums">
             {formatDateRange(loan.startDate, loan.endDate)} · {loan.lenderName} →{" "}
             {loan.borrowerName}
           </p>
@@ -44,7 +44,7 @@ function AllListings() {
   const today = useToday();
   const tools = useQuery(api.tools.list, today ? { today } : "skip");
   const remove = useAsyncAction(useMutation(api.tools.remove), {
-    success: "Listing removed.",
+    success: "Listing removed",
   });
   if (tools === undefined) return <ListSkeleton />;
   if (tools.length === 0) return <EmptyState title="No listings" />;
@@ -98,7 +98,7 @@ function Members() {
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="font-medium">{user.name}</h3>
-              {user.role === "admin" && <Badge tone="warn">Admin</Badge>}
+              {user.role === "admin" && <Meta>Admin</Meta>}
               {user.isTrustedLender && <TrustedBadge />}
             </div>
             <p className="mt-1 text-sm text-muted">
@@ -136,7 +136,7 @@ function AutomationHealth() {
   const health = useQuery(api.admin.automationHealth);
   const now = useNow();
   const retry = useAsyncAction(useMutation(api.admin.retryEvent), {
-    success: "Queued for another delivery attempt.",
+    success: "Queued for another delivery attempt",
   });
   if (health === undefined || now === null) return <ListSkeleton />;
 
@@ -151,7 +151,7 @@ function AutomationHealth() {
   return (
     <div className="space-y-8">
       <section>
-        <h2 className="mb-3 text-sm font-semibold">Notifications that need attention</h2>
+        <h2 className="mb-3 text-sm font-medium">Notifications that need attention</h2>
         {eventProblems.length === 0 ? (
           <p className="text-sm text-muted">None.</p>
         ) : (
@@ -192,7 +192,7 @@ function AutomationHealth() {
         )}
       </section>
       <section>
-        <h2 className="mb-3 text-sm font-semibold">Failed n8n executions</h2>
+        <h2 className="mb-3 text-sm font-medium">Failed n8n executions</h2>
         {workflowErrors.length === 0 ? (
           <p className="text-sm text-muted">None.</p>
         ) : (
@@ -234,7 +234,7 @@ export default function AdminPage() {
     <>
       <PageHeader
         title="Admin"
-        description="All loans, listing moderation, Trusted Lenders, and automation health."
+        description="All loans, listing moderation, Trusted Lenders and automation health"
       />
       <div role="group" aria-label="Admin sections" className="mb-6 flex flex-wrap gap-2">
         {TABS.map((name) => (
@@ -243,9 +243,9 @@ export default function AdminPage() {
             type="button"
             aria-pressed={tab === name}
             onClick={() => setTab(name)}
-            className={`rounded-full border px-3 py-1 text-sm transition-colors ${
+            className={`h-8 rounded-lg border px-3 text-sm transition-colors ${
               tab === name
-                ? "border-brand bg-brand text-white"
+                ? "border-ink bg-ink text-canvas"
                 : "border-line bg-surface text-muted hover:text-ink"
             }`}
           >

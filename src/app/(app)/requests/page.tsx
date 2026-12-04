@@ -21,14 +21,14 @@ export default function MyRequestsPage() {
   const today = useToday();
   const loans = useQuery(api.loans.listMyRequests, today ? { today } : "skip");
   const cancel = useAsyncAction(useMutation(api.loans.cancel), {
-    success: "Cancelled.",
+    success: "Request cancelled",
   });
 
   return (
     <>
       <PageHeader
         title="My requests"
-        description="Tools you have asked to borrow, and what you currently have out."
+        description="Tools you have asked to borrow and what you currently have out"
       />
       {loans === undefined ? (
         <ListSkeleton />

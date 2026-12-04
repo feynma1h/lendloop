@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { api } from "@convex/_generated/api";
 import { Logo } from "@/components/logo";
 import { AuthCta } from "./_components/auth-cta";
+import { HeroPreview } from "./_components/hero-preview";
 import { AvailableTools, AvailableToolsSkeleton } from "./_components/available-tools";
 
 /**
@@ -32,9 +33,9 @@ async function AvailableToolsSection() {
 }
 
 const STEPS = [
-  ["List", "Add the tools you rarely use — it takes a minute."],
-  ["Request", "Ask to borrow for the dates you need."],
-  ["Return", "Hand it back; we remind borrowers when something is overdue."],
+  ["List", "Add the tools you rarely use"],
+  ["Request", "Ask to borrow for the dates you need"],
+  ["Return", "Hand it back, borrowers get a reminder when something is overdue"],
 ];
 
 export default function HomePage() {
@@ -46,25 +47,29 @@ export default function HomePage() {
       </header>
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-4">
-        <section className="py-16 text-center sm:py-24">
-          <p className="mb-4 text-sm font-medium text-brand">
-            The neighborhood tool-lending board
-          </p>
-          <h1 className="mx-auto max-w-2xl text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
-            Borrow what you need. Lend what you don&apos;t.
-          </h1>
-          <p className="mx-auto mt-4 max-w-xl text-muted">
-            A drill is used for about thirteen minutes in its lifetime. Share the ones on
-            your street instead of buying another.
-          </p>
-          <div className="mt-8 flex justify-center">
-            <AuthCta />
+        <section className="grid items-center gap-12 py-16 sm:py-20 lg:grid-cols-2">
+          <div>
+            <p className="mb-4 text-sm font-medium text-brand">
+              The neighborhood tool-lending board
+            </p>
+            <h1 className="text-4xl font-medium text-balance sm:text-5xl sm:tracking-tight lg:text-[2.75rem] lg:leading-[1.08]">
+              Borrow what you need. <br className="hidden lg:inline" />
+              Lend what you don&apos;t.
+            </h1>
+            <p className="mt-4 max-w-xl text-lg text-pretty text-muted">
+              A drill is used for about thirteen minutes in its lifetime. Share the ones
+              on your street instead of buying another.
+            </p>
+            <div className="mt-8 flex">
+              <AuthCta />
+            </div>
           </div>
+          <HeroPreview />
         </section>
 
         <section aria-labelledby="available-heading" className="pb-16">
-          <div className="mb-4 flex items-baseline justify-between">
-            <h2 id="available-heading" className="text-lg font-semibold">
+          <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <h2 id="available-heading" className="text-lg font-medium">
               Available right now
             </h2>
             <p className="text-sm text-muted">Sign in to see details and borrow</p>
@@ -74,11 +79,11 @@ export default function HomePage() {
           </Suspense>
         </section>
 
-        <section className="grid gap-4 border-t border-line py-12 sm:grid-cols-3">
+        <section className="grid gap-8 border-t border-line py-12 sm:grid-cols-3">
           {STEPS.map(([title, text], index) => (
             <div key={title}>
-              <p className="text-sm font-medium text-brand">0{index + 1}</p>
-              <h3 className="mt-1 font-semibold">{title}</h3>
+              <p className="text-sm text-muted tabular-nums">0{index + 1}</p>
+              <h3 className="mt-1 font-medium">{title}</h3>
               <p className="mt-1 text-sm text-muted">{text}</p>
             </div>
           ))}

@@ -41,9 +41,9 @@ function CategoryFilter({
             type="button"
             aria-pressed={active}
             onClick={() => onChange(option.value)}
-            className={`rounded-full border px-3 py-1 text-sm transition-colors ${
+            className={`h-8 rounded-lg border px-3 text-sm transition-colors ${
               active
-                ? "border-brand bg-brand text-white"
+                ? "border-ink bg-ink text-canvas"
                 : "border-line bg-surface text-muted hover:text-ink"
             }`}
           >
@@ -68,7 +68,7 @@ export default function BrowseToolsPage() {
     <>
       <PageHeader
         title="Browse tools"
-        description="Everything your neighbors are willing to lend."
+        description="Everything your neighbors are willing to lend"
       />
       <CategoryFilter value={category} onChange={setCategory} />
 

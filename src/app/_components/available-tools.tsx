@@ -3,7 +3,7 @@
 import { usePreloadedQuery, type Preloaded } from "convex/react";
 import type { api } from "@convex/_generated/api";
 import { CATEGORY_LABELS } from "@convex/lib/constants";
-import { Badge } from "@/components/ui/badge";
+import { Meta } from "@/components/ui/badge";
 
 /**
  * Read-only board for the landing page. The query it subscribes to
@@ -29,10 +29,10 @@ export function AvailableTools({
       {tools.map((tool) => (
         <li
           key={tool._id}
-          className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-3"
+          className="flex h-12 items-center justify-between gap-4 rounded-xl border border-line bg-surface px-4"
         >
           <span className="truncate font-medium">{tool.name}</span>
-          <Badge>{CATEGORY_LABELS[tool.category]}</Badge>
+          <Meta>{CATEGORY_LABELS[tool.category]}</Meta>
         </li>
       ))}
     </ul>
@@ -45,7 +45,7 @@ export function AvailableToolsSkeleton() {
       {Array.from({ length: 6 }, (_, index) => (
         <li
           key={index}
-          className="h-[50px] animate-pulse rounded-xl border border-line bg-surface"
+          className="h-12 animate-pulse rounded-xl border border-line bg-surface"
         />
       ))}
     </ul>

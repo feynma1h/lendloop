@@ -2,7 +2,7 @@ import Link from "next/link";
 
 export function Logo({ href = "/" }: { href?: string }) {
   return (
-    <Link href={href} className="flex items-center gap-2 font-semibold tracking-tight">
+    <Link href={href} className="flex items-center gap-2 font-medium">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <path
           d="M12 4a8 8 0 1 0 8 8"

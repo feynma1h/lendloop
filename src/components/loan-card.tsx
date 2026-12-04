@@ -42,7 +42,10 @@ export function AutomationActivity({ activity }: { activity: LoanView["activity"
   return (
     <ul className="mt-3 space-y-1 border-t border-line pt-3 text-xs text-muted">
       {reported.slice(0, 3).map((entry) => (
-        <li key={`${entry.kind}-${entry.at}`} className="flex items-center gap-1.5">
+        <li
+          key={`${entry.kind}-${entry.at}`}
+          className="flex items-center gap-2 tabular-nums"
+        >
           <span
             aria-hidden="true"
             className={`size-1.5 rounded-full ${
@@ -74,7 +77,7 @@ export function LoanCard({
             <h3 className="font-medium">{loan.toolName}</h3>
             <LoanStatusBadge loan={loan} />
           </div>
-          <p className="mt-1 text-sm text-muted">
+          <p className="mt-1 text-sm text-muted tabular-nums">
             {formatDateRange(loan.startDate, loan.endDate)} · {counterpart}
           </p>
           {loan.note && <p className="mt-2 text-sm text-ink/80">“{loan.note}”</p>}
@@ -88,7 +91,7 @@ export function LoanCard({
 
 export function Person({ name, trusted }: { name: string; trusted: boolean }) {
   return (
-    <span className="inline-flex items-center gap-1.5">
+    <span className="inline-flex items-center gap-2">
       {name}
       {trusted && <TrustedBadge />}
     </span>

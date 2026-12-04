@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/logo";
-import { Badge } from "@/components/ui/badge";
+import { Meta, TrustedBadge } from "@/components/ui/badge";
 import { EmptyState, ListSkeleton } from "@/components/ui/page";
 import { CurrentUserGate, useCurrentUser } from "@/hooks/use-current-user";
 
@@ -32,7 +32,7 @@ function Nav() {
             key={item.href}
             href={item.href}
             aria-current={active ? "page" : undefined}
-            className={`border-b-2 px-3 py-3 text-sm whitespace-nowrap transition-colors ${
+            className={`flex h-11 items-center border-b-2 px-3 text-sm whitespace-nowrap transition-colors ${
               active
                 ? "border-brand font-medium text-ink"
                 : "border-transparent text-muted hover:text-ink"
@@ -49,10 +49,10 @@ function Nav() {
 function UserSummary() {
   const user = useCurrentUser();
   return (
-    <div className="hidden items-center gap-2 text-sm text-muted sm:flex">
-      {user.role === "admin" && <Badge tone="warn">Admin</Badge>}
-      {user.isTrustedLender && <Badge tone="brand">✓ Trusted Lender</Badge>}
-      <span>{user.name}</span>
+    <div className="hidden items-center gap-4 text-sm text-muted sm:flex">
+      {user.role === "admin" && <Meta>Admin</Meta>}
+      {user.isTrustedLender && <TrustedBadge />}
+      <span className="text-ink">{user.name}</span>
     </div>
   );
 }
@@ -105,7 +105,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <CurrentUserGate
       fallback={(problem) => (
-        <Frame nav={<div className="h-[46px]" />} summary={null}>
+        <Frame nav={<div className="h-11" />} summary={null}>
           {problem ? (
             <EmptyState title="We couldn't finish signing you in">{problem}</EmptyState>
           ) : (
